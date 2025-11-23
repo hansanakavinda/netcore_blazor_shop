@@ -1,0 +1,99 @@
+@page "/orders"
+@rendermode InteractiveServer
+@inject OrderService OrderService
+@inject NavigationManager Navigation
+
+<PageTitle>My Orders</PageTitle>
+
+<div class="container my-4">
+    <h1 class="mb-4">My Orders</h1>
+
+    @if (_isLoading)
+    {
+        <div class="text-center my-5">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (!_orders.Any())
+    {
+        <div class="text-center my-5">
+            <div class="mb-4">
+                <i class="bi bi-receipt" style="font-size: 4rem; color: #ccc;"></i>
+            </div>
+            <h3>No orders yet</h3>
+            <p class="text-muted">Start shopping to create your first order!</p>
+            <button class="btn btn-primary mt-3" @onclick='() => Navigation.NavigateTo("/products")'>
+                Browse Products
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var order in _orders)
+            {
+                <div class="col-12 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h5 class="card-title">Order #@order.Id.ToString("D6")</h5>
+                                    <p class="text-muted mb-2">
+                                        <small>
+                                            <i class="bi bi-calendar"></i> @order.OrderDate.ToString("MMMM dd, yyyy HH:mm")
+                                        </small>
+                                    </p>
+                                    <p class="mb-2">
+                                        <strong>Customer:</strong> @order.Customer.FullName
+                                    </p>
+                                    <p class="mb-2">
+                                        <strong>Items:</strong> @order.OrderItems.Count item(s)
+                                    </p>
+                                    <p class="mb-0">
+                                        <strong>Status:</strong> 
+                                        <span class="badge @GetStatusBadgeClass(order.Status)">
+                                            @order.Status
+                                        </span>
+                                    </p>
+                                </div>
+                                <div class="col-md-4 text-md-end">
+                                    <h4 class="text-primary mb-3">$@order.TotalAmount.ToString("F2")</h4>
+                                    <button class="btn btn-outline-primary btn-sm" 
+                                            @onclick='() => Navigation.NavigateTo($"/order-confirmation/{order.Id}")'>
+                                        View Details
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<Order> _orders = new();
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _orders = await OrderService.GetAllOrdersAsync();
+        _isLoading = false;
+    }
+
+    private string GetStatusBadgeClass(OrderStatus status)
+    {
+        return status switch
+        {
+            OrderStatus.Pending => "bg-warning",
+            OrderStatus.Processing => "bg-info",
+            OrderStatus.Shipped => "bg-primary",
+            OrderStatus.Delivered => "bg-success",
+            OrderStatus.Cancelled => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+}

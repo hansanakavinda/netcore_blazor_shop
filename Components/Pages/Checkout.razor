@@ -1,0 +1,202 @@
+@page "/checkout"
+@rendermode InteractiveServer
+@inject CartService CartService
+@inject OrderService OrderService
+@inject NavigationManager Navigation
+
+<PageTitle>Checkout</PageTitle>
+
+<div class="container my-4">
+    <h1 class="mb-4">Checkout</h1>
+
+    @if (_isLoading)
+    {
+        <div class="text-center my-5">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (!_cartItems.Any())
+    {
+        <div class="alert alert-warning">
+            <h4>Your cart is empty</h4>
+            <p>Add some products before checking out.</p>
+            <button class="btn btn-primary" @onclick='() => Navigation.NavigateTo("/products")'>
+                Browse Products
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title mb-4">Customer Information</h4>
+                        <EditForm Model="_customer" OnValidSubmit="HandleSubmit">
+                            <DataAnnotationsValidator />
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Full Name *</label>
+                                    <InputText @bind-Value="_customer.FullName" class="form-control" placeholder="John Doe" />
+                                    <ValidationMessage For="@(() => _customer.FullName)" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Email *</label>
+                                    <InputText @bind-Value="_customer.Email" class="form-control" type="email" placeholder="john@example.com" />
+                                    <ValidationMessage For="@(() => _customer.Email)" />
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Phone *</label>
+                                    <InputText @bind-Value="_customer.Phone" class="form-control" placeholder="+1 234 567 8900" />
+                                    <ValidationMessage For="@(() => _customer.Phone)" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">City *</label>
+                                    <InputText @bind-Value="_customer.City" class="form-control" placeholder="New York" />
+                                    <ValidationMessage For="@(() => _customer.City)" />
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Address *</label>
+                                <InputText @bind-Value="_customer.Address" class="form-control" placeholder="123 Main Street" />
+                                <ValidationMessage For="@(() => _customer.Address)" />
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label">Postal Code *</label>
+                                <InputText @bind-Value="_customer.PostalCode" class="form-control" placeholder="10001" />
+                                <ValidationMessage For="@(() => _customer.PostalCode)" />
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary" disabled="@_isProcessing">
+                                    @if (_isProcessing)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                        <span>Processing...</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Place Order</span>
+                                    }
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" @onclick='() => Navigation.NavigateTo("/cart")'>
+                                    Back to Cart
+                                </button>
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h4 class="card-title mb-4">Order Summary</h4>
+                        
+                        <div class="mb-3">
+                            @foreach (var item in _cartItems)
+                            {
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted">
+                                        @item.Product?.Name x @item.Quantity
+                                    </span>
+                                    <span>$@item.Subtotal.ToString("F2")</span>
+                                </div>
+                            }
+                        </div>
+
+                        <hr>
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Subtotal:</span>
+                            <span>$@_cartTotal.ToString("F2")</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Shipping:</span>
+                            <span class="text-success">FREE</span>
+                        </div>
+                        
+                        <hr>
+
+                        <div class="d-flex justify-content-between mb-3">
+                            <strong>Total:</strong>
+                            <strong class="text-primary fs-4">$@_cartTotal.ToString("F2")</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private CustomerModel _customer = new();
+    private List<CartItem> _cartItems = new();
+    private decimal _cartTotal = 0;
+    private bool _isLoading = true;
+    private bool _isProcessing = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _cartItems = await CartService.GetCartItemsAsync();
+        _cartTotal = await CartService.GetCartTotalAsync();
+        _isLoading = false;
+    }
+
+    private async Task HandleSubmit()
+    {
+        _isProcessing = true;
+        
+        try
+        {
+            var customer = new Customer
+            {
+                FullName = _customer.FullName,
+                Email = _customer.Email,
+                Phone = _customer.Phone,
+                Address = _customer.Address,
+                City = _customer.City,
+                PostalCode = _customer.PostalCode
+            };
+
+            var order = await OrderService.CreateOrderAsync(customer, _cartItems);
+            await CartService.ClearCartAsync();
+            
+            Navigation.NavigateTo($"/order-confirmation/{order.Id}");
+        }
+        finally
+        {
+            _isProcessing = false;
+        }
+    }
+
+    public class CustomerModel
+    {
+        [Required(ErrorMessage = "Full name is required")]
+        public string FullName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Invalid email address")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Phone is required")]
+        public string Phone { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Address is required")]
+        public string Address { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "City is required")]
+        public string City { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Postal code is required")]
+        public string PostalCode { get; set; } = string.Empty;
+    }
+}

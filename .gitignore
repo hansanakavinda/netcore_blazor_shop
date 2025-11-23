@@ -1,0 +1,117 @@
+# .NET / Blazor WebAssembly / ASP.NET Core
+# Build output
+bin/
+obj/
+
+# Visual Studio / VS Code settings
+.vs/
+*.code-workspace
+
+# User-specific files
+*.user
+*.rsuser
+*.suo
+*.userprefs
+*.orig
+
+# Logs / crash dumps
+*.log
+*.tlog
+*.pid
+*.svclog
+*.psess
+*.vsp
+*.vspx
+*.dump
+
+# NuGet
+*.nupkg
+*.snupkg
+# Package restore result
+**/packages/*
+# NuGet personal access tokens / credentials
+nuget.config
+
+# DotNet intermediate
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Razor / Static Web Assets generated (already under obj/bin but listed for clarity)
+**/obj/**/scopedcss/
+**/obj/**/staticwebassets/
+
+# LibMan
+libman.json.cache
+
+# Node (if ever used for tooling)
+node_modules/
+
+# JetBrains / Rider
+.idea/
+*.ipr
+*.iws
+
+# Editors / OS junk
+*.swp
+*.ps1
+*.psm1
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Coverage / Analysis
+coverage*
+*.coverage
+*.coveragexml
+TestResults/
+
+# Templating / secrets (keep base appsettings.json, ignore environment overrides if sensitive)
+appsettings.*.Local.json
+appsettings.Development.local.json
+appsettings.Production.local.json
+
+# Migrations artifacts (if generated scripts copied out)
+*.sql
+
+# NCrunch
+*.ncrunch*
+_NCrunch_*
+.*crunch*.local.xml
+
+# Backup / temp
+*.bak
+*.tmp
+*.temp
+*.old
+~$*
+
+# Publish output (optional; uncomment if you don't want to track)
+# /publish/
+# /dist/
+
+# VS tooling caches
+*.binlog
+/.vsconfig
+
+# Resharper / dotCover
+_ReSharper*/
+*.DotSettings.user
+
+# StyleCop
+StyleCop.Cache
+
+# Local docker / compose overrides
+docker-compose.*.override.yml
+
+# Rider / VS workspace HTTP scratch
+httpRequests/
+
+# Ignore generated static web asset manifest duplicates
+*staticwebassets.runtime.json
+*staticwebassets.endpoints.json
+*staticwebassets.build.json
+
+# Security: never commit secrets environment file (if you add one)
+*.env
+.env.*

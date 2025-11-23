@@ -1,0 +1,146 @@
+@page "/products/{Id:int}"
+@rendermode InteractiveServer
+@inject ProductService ProductService
+@inject CartService CartService
+@inject NavigationManager Navigation
+
+<PageTitle>@(_product?.Name ?? "Product Details")</PageTitle>
+
+<div class="container my-4">
+    @if (_isLoading)
+    {
+        <div class="text-center my-5">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (_product == null)
+    {
+        <div class="alert alert-warning">
+            <h4>Product not found</h4>
+            <p>The product you're looking for doesn't exist.</p>
+            <button class="btn btn-primary" @onclick='() => Navigation.NavigateTo("/products")'>
+                Back to Products
+            </button>
+        </div>
+    }
+    else
+    {
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/products">Products</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@_product.Name</li>
+            </ol>
+        </nav>
+
+        <div class="row">
+            <div class="col-md-6">
+                <img src="@_product.ImageUrl" class="img-fluid rounded shadow" alt="@_product.Name">
+            </div>
+            <div class="col-md-6">
+                <h1 class="mb-3">@_product.Name</h1>
+                
+                @if (_product.Category != null)
+                {
+                    <p class="text-muted">
+                        <small>Category: @_product.Category.Name</small>
+                    </p>
+                }
+
+                <div class="mb-4">
+                    <h2 class="text-primary">$@_product.Price.ToString("F2")</h2>
+                </div>
+
+                <div class="mb-3">
+                    @if (_product.IsAvailable)
+                    {
+                        <span class="badge bg-success fs-6">In Stock (@_product.StockQuantity available)</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger fs-6">Out of Stock</span>
+                    }
+                </div>
+
+                <p class="lead mb-4">@_product.Description</p>
+
+                <div class="mb-4">
+                    <div class="input-group" style="max-width: 200px;">
+                        <button class="btn btn-outline-secondary" type="button" @onclick="DecreaseQuantity">
+                            <i class="bi bi-dash"></i> -
+                        </button>
+                        <input type="number" class="form-control text-center" @bind="_quantity" min="1" max="@_product.StockQuantity">
+                        <button class="btn btn-outline-secondary" type="button" @onclick="IncreaseQuantity">
+                            <i class="bi bi-plus"></i> +
+                        </button>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button class="btn btn-primary btn-lg" 
+                            @onclick="AddToCart"
+                            disabled="@(!_product.IsAvailable)">
+                        <i class="bi bi-cart-plus"></i> Add to Cart
+                    </button>
+                    <button class="btn btn-outline-secondary" @onclick='() => Navigation.NavigateTo("/products")'>
+                        <i class="bi bi-arrow-left"></i> Back to Products
+                    </button>
+                </div>
+
+                @if (_showAddedMessage)
+                {
+                    <div class="alert alert-success mt-3" role="alert">
+                        <i class="bi bi-check-circle"></i> Added to cart successfully!
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Product? _product;
+    private bool _isLoading = true;
+    private int _quantity = 1;
+    private bool _showAddedMessage = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _product = await ProductService.GetProductByIdAsync(Id);
+        _isLoading = false;
+    }
+
+    private void IncreaseQuantity()
+    {
+        if (_product != null && _quantity < _product.StockQuantity)
+        {
+            _quantity++;
+        }
+    }
+
+    private void DecreaseQuantity()
+    {
+        if (_quantity > 1)
+        {
+            _quantity--;
+        }
+    }
+
+    private async Task AddToCart()
+    {
+        if (_product != null)
+        {
+            await CartService.AddToCartAsync(_product.Id, _quantity);
+            _showAddedMessage = true;
+            StateHasChanged();
+
+            await Task.Delay(2000);
+            _showAddedMessage = false;
+            StateHasChanged();
+        }
+    }
+}
